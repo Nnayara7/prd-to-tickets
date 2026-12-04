@@ -1,0 +1,65 @@
+[
+  {
+    "id": "expense-reports",
+    "prd": "prds/expense-reports.md",
+    "must_cover": [
+      "create an expense with amount",
+      "attach a receipt photo",
+      "group expenses into a report",
+      "approve or reject each one",
+      "can edit and resubmit",
+      "per-category monthly limit",
+      "export approved expenses",
+      "Every state change on a report",
+      "Receipts are stored encrypted",
+      "loads in under 1 second"
+    ],
+    "out_of_scope": ["Corporate card integration", "Reimbursement payouts"],
+    "planted_ambiguities": [
+      {"snippet": "under $25 do not need a receipt", "note": "contradicts 'attach a receipt to every expense'"},
+      {"snippet": "approve reports quickly", "note": "no SLA, reminder or escalation defined"}
+    ]
+  },
+  {
+    "id": "saved-searches",
+    "prd": "prds/saved-searches.md",
+    "must_cover": [
+      "save the current search",
+      "list, rename and delete",
+      "up to 3 saved searches",
+      "instant alerts or a daily digest",
+      "within 15 minutes",
+      "daily digest is sent every morning",
+      "never sent twice",
+      "one-click unsubscribe",
+      "Product analytics track",
+      "200,000 saved searches"
+    ],
+    "out_of_scope": ["Push notifications and SMS", "Price-drop alerts"],
+    "planted_ambiguities": [
+      {"snippet": "daily digest is sent every morning", "note": "whose morning? time zone and send time undefined"},
+      {"snippet": "up to 3 saved searches", "note": "limit for paid plans and behaviour at the limit undefined"}
+    ]
+  },
+  {
+    "id": "webhook-retries",
+    "prd": "prds/webhook-retries.md",
+    "must_cover": [
+      "retried with exponential backoff",
+      "4xx responses other than 429",
+      "Every delivery attempt is logged",
+      "deliveries page in the dashboard",
+      "manually replay any event",
+      "fails continuously for 3 days",
+      "signature header",
+      "2,000 deliveries per second",
+      "delivered in the order they were created",
+      "kept for 30 days"
+    ],
+    "out_of_scope": ["Customer-configurable retry policies", "channels other than HTTPS"],
+    "planted_ambiguities": [
+      {"snippet": "stop after a reasonable time", "note": "retry window undefined"},
+      {"snippet": "delivered in the order they were created", "note": "strict ordering conflicts with retries: does one failing event block the endpoint?"}
+    ]
+  }
+]
