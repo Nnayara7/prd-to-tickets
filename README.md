@@ -102,7 +102,31 @@ python evals/run_evals.py --repeats 3    # run-to-run variance
 python evals/run_evals.py --no-judge --effort medium
 ```
 
-<!-- Results: paste the table from evals/run_evals.py here after a run. -->
+### Baseline (2026-12-04)
+
+`claude-opus-5-5`, effort `high`, judged by `claude-opus-5-5`, one run per case.
+
+| PRD | Coverage | Ambiguity recall | Scope leaks | Judge (1–5) | Stories | Questions | Time | Cost |
+|---|---|---|---|---|---|---|---|---|
+| expense-reports | 1.00 | 1.00 | 0 | 3.50 | 14 | 6 | 103 s | $0.31 |
+| saved-searches | 1.00 | 1.00 | 0 | 3.50 | 15 | 6 | 102 s | $0.31 |
+| webhook-retries | 1.00 | 1.00 | 0 | 3.75 | 13 | 6 | 110 s | $0.34 |
+| **mean** | **1.00** | **1.00** | **0** | **3.58** | | | | **$0.96 total** |
+
+What this says:
+
+- **The deterministic checks are saturated.** Every requirement was covered and every
+  planted ambiguity was found, so these three cases can no longer tell a better version
+  from a worse one. They need harder PRDs: longer, messier, with requirements scattered
+  across sections.
+- **The judge points at the same three weaknesses in every case.**
+  - *Prioritisation* (3/5 in all three): requirements that the PRD lists explicitly,
+    such as filters or analytics, were marked P1.
+  - *Small invented scope* inside acceptance criteria, for example draft deletion or
+    p95/p99 dashboards.
+  - *8-point stories* that should be split, and criteria duplicated across stories.
+- One run per case can't separate a real improvement from noise. Comparisons between
+  versions use `--repeats 3`.
 
 ## Quickstart
 
