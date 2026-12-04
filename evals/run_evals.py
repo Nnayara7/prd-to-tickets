@@ -5,7 +5,7 @@
     python evals/run_evals.py --no-judge       # deterministic checks only (cheaper)
     python evals/run_evals.py --case webhook-retries --effort medium
 
-Each run costs real API tokens; the summary prints the cost.
+Each run costs real API tokens; the summary prints the cost of the agent and the judge.
 Results are written to evals/results/<timestamp>/.
 """
 
@@ -50,7 +50,8 @@ def main() -> int:
             print(f"→ {case['id']} run {i + 1}/{args.repeats}", file=sys.stderr)
             result = run_agent(prd, model=args.model, effort=args.effort)
             checks = deterministic_checks(prd, result.backlog, case)
-            verdict = None if args.no_judge else judge(prd, result.backlog, model=args.judge_model)
+            judged = None if args.no_judge else judge(prd, result.backlog, model=args.judge_model)
+            verdict = judged.verdict if judged else None
 
             (out_dir / f"{case['id']}-{i + 1}.md").write_text(to_markdown(result.backlog))
             rows.append(
@@ -66,7 +67,8 @@ def main() -> int:
                     "rejected_calls": result.tool_errors,
                     "turns": result.turns,
                     "seconds": round(result.seconds, 1),
-                    "cost_usd": result.cost_usd,
+                    "agent_cost_usd": result.cost_usd,
+                    "judge_cost_usd": judged.cost_usd if judged else None,
                     "details": {
                         "checks": asdict(checks),
                         "verdict": verdict.model_dump() if verdict else None,
@@ -83,7 +85,7 @@ def main() -> int:
 
 def _print_table(rows: list[dict]) -> None:
     cols = ["case", "run", "coverage", "ambiguity_recall", "scope_leaks", "judge", "stories", "questions",
-            "rejected_calls", "seconds", "cost_usd"]  # fmt: skip
+            "rejected_calls", "seconds", "agent_cost_usd", "judge_cost_usd"]  # fmt: skip
 
     def fmt(v):
         if isinstance(v, float):
@@ -99,10 +101,12 @@ def _print_table(rows: list[dict]) -> None:
         vals = [r[key] for r in rows if r[key] is not None]
         return statistics.mean(vals) if vals else None
 
-    total = sum(r["cost_usd"] or 0 for r in rows)
+    agent_total = sum(r["agent_cost_usd"] or 0 for r in rows)
+    judge_total = sum(r["judge_cost_usd"] or 0 for r in rows)
     print(
         f"\nMean coverage {fmt(mean('coverage'))} · ambiguity recall {fmt(mean('ambiguity_recall'))} · "
-        f"judge {fmt(mean('judge'))}/5 · total agent cost ${total:.2f} (judge not included)"
+        f"judge {fmt(mean('judge'))}/5 · cost ${agent_total + judge_total:.2f} "
+        f"(agent ${agent_total:.2f} + judge ${judge_total:.2f})"
     )
 
 

@@ -13,6 +13,7 @@ from typing import Any
 import anthropic
 from pydantic import BaseModel, Field
 
+from .agent import Usage
 from .backlog import Backlog
 from .prd import PRD
 from .render import to_markdown
@@ -105,9 +106,20 @@ A 5 means you would take this backlog into planning unchanged. Reserve it.
 """
 
 
+@dataclass
+class JudgeResult:
+    verdict: Verdict
+    model: str
+    usage: Usage
+
+    @property
+    def cost_usd(self) -> float | None:
+        return self.usage.cost_usd(self.model)
+
+
 def judge(
     prd: PRD, backlog: Backlog, *, client: anthropic.Anthropic | None = None, model: str = "claude-opus-5-5"
-) -> Verdict:
+) -> JudgeResult:
     client = client or anthropic.Anthropic()
     response = client.messages.parse(
         model=model,
@@ -118,4 +130,6 @@ def judge(
     )
     if response.stop_reason == "refusal" or response.parsed_output is None:
         raise RuntimeError(f"Judge returned no verdict (stop_reason={response.stop_reason}).")
-    return response.parsed_output
+    usage = Usage()
+    usage.add(response.usage)
+    return JudgeResult(verdict=response.parsed_output, model=model, usage=usage)

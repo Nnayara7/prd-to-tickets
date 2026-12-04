@@ -51,3 +51,29 @@ def test_eval_cases_match_their_prds(case):
     # each must-cover snippet points at a distinct requirement
     refs = [prd.find(s).ref for s in case["must_cover"]]
     assert len(refs) == len(set(refs))
+
+
+def test_judge_returns_verdict_and_cost(prd):
+    from types import SimpleNamespace
+
+    from prd_agent.scoring import Criterion, Verdict, judge
+
+    c = Criterion(score=4, reason="ok")
+    verdict = Verdict(
+        testable_acceptance_criteria=c,
+        story_size_and_independence=c,
+        faithful_to_prd=Criterion(score=2, reason="invents scope"),
+        prioritisation=c,
+        invented_scope=[],
+    )
+    usage = SimpleNamespace(
+        input_tokens=1_000_000, output_tokens=100_000, cache_creation_input_tokens=0, cache_read_input_tokens=0
+    )
+    fake = SimpleNamespace(
+        messages=SimpleNamespace(
+            parse=lambda **kw: SimpleNamespace(stop_reason="end_turn", parsed_output=verdict, usage=usage)
+        )
+    )
+    result = judge(prd, BacklogBuilder(prd).backlog, client=fake)
+    assert result.verdict.mean == 3.5
+    assert result.cost_usd == pytest.approx(4.00 + 2.00)  # 1M input at $4 + 100k output at $20/M
