@@ -32,6 +32,7 @@ def test_story_ids_are_scoped_to_epic(builder):
         ({"acceptance_criteria": ["only one"]}, "at least 2"),
         ({"acceptance_criteria": ["one", "  "]}, "at least 2"),
         ({"story_points": 13}, "Split it"),
+        ({"story_points": 8}, "Split it"),
         ({"story_points": 4}, "must be one of"),
     ],
 )

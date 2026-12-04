@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from .prd import PRD
 
 Priority = Literal["P0", "P1", "P2", "P3"]
-ALLOWED_POINTS = (1, 2, 3, 5, 8)
+ALLOWED_POINTS = (1, 2, 3, 5)
 MIN_ACCEPTANCE_CRITERIA = 2
 
 

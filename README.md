@@ -68,7 +68,7 @@ flowchart LR
 **Design decisions**
 
 - **Rules live in code, not in the prompt.** Stories need ≥ 2 acceptance
-  criteria, points must be 1/2/3/5/8, refs must exist in the PRD. When the model
+  criteria, points must be 1/2/3/5, refs must exist in the PRD. When the model
   breaks a rule, the tool returns an error and the model corrects itself. Rules in
   code are unit-tested and can't be "forgotten" halfway through a long document.
 - **Traceability through refs.** The parser labels each PRD block (`S3.2`) and the

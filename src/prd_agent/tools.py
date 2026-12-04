@@ -61,7 +61,7 @@ TOOLS: list[dict[str, Any]] = [
             "story_points": {
                 "type": "integer",
                 "enum": list(ALLOWED_POINTS),
-                "description": "Relative size. Anything bigger than 8 must be split.",
+                "description": f"Relative size. Anything bigger than {max(ALLOWED_POINTS)} must be split.",
             },
             "prd_refs": _REFS,
         },
