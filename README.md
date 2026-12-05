@@ -27,7 +27,7 @@ Done in 118s · 5 turns · 25 tool calls (0 rejected) · ~$0.34
 4 epics · 13 stories · 53 points · 7 open questions (4 blocking)
 ```
 
-One of the generated stories. The ordering requirement depends on an unanswered question, so
+One of the generated stories, from the v1 baseline (since v2, stories are capped at 5 points). The ordering requirement depends on an unanswered question, so
 the acceptance criterion points at that question instead of guessing an answer:
 
 ```markdown
@@ -102,31 +102,52 @@ python evals/run_evals.py --repeats 3    # run-to-run variance
 python evals/run_evals.py --no-judge --effort medium
 ```
 
-### Baseline (2026-12-04)
+### Results: three prompt versions
 
-`claude-opus-5-5`, effort `high`, judged by `claude-opus-5-5`, one run per case.
+`claude-opus-5-5` at effort `high`, judged by `claude-opus-5-5`. Each version ran
+3 times on each of the 3 PRDs, so every number is a mean over 9 runs. All three versions
+are graded with the **same, final judge rubric**: earlier versions were re-graded from
+their stored backlogs with `evals/rejudge.py`.
 
-| PRD | Coverage | Ambiguity recall | Scope leaks | Judge (1–5) | Stories | Questions | Time | Cost |
+| Version | Judge (1–5) | Prioritisation | Story size | Testable AC | Faithful | Scope leaks | P0 / P1 split | Cost / run |
 |---|---|---|---|---|---|---|---|---|
-| expense-reports | 1.00 | 1.00 | 0 | 3.50 | 14 | 6 | 103 s | $0.31 |
-| saved-searches | 1.00 | 1.00 | 0 | 3.50 | 15 | 6 | 102 s | $0.31 |
-| webhook-retries | 1.00 | 1.00 | 0 | 3.75 | 13 | 6 | 110 s | $0.34 |
-| **mean** | **1.00** | **1.00** | **0** | **3.58** | | | | **$0.96 total** |
+| v1 baseline | 3.78 ± 0.15 | 3.56 | 3.89 | 3.67 | 4.00 | 3 | 78% / 22% | $0.39 |
+| v2 | 3.42 ± 0.18 | **2.11** | 4.00 | 3.56 | 4.00 | 0 | 100% / 0% | $0.37 |
+| **v3** | **3.86 ± 0.18** | **4.00** | 3.89 | 3.67 | 3.89 | 1 | 55% / 45% | $0.41 |
 
-What this says:
+Coverage and ambiguity recall were 1.00 in every run of every version.
+Cost per run includes the agent (~$0.33) and the judge (~$0.07).
 
-- **The deterministic checks are saturated.** Every requirement was covered and every
-  planted ambiguity was found, so these three cases can no longer tell a better version
-  from a worse one. They need harder PRDs: longer, messier, with requirements scattered
-  across sections.
-- **The judge points at the same three weaknesses in every case.**
-  - *Prioritisation* (3/5 in all three): requirements that the PRD lists explicitly,
-    such as filters or analytics, were marked P1.
-  - *Small invented scope* inside acceptance criteria, for example draft deletion or
-    p95/p99 dashboards.
-  - *8-point stories* that should be split, and criteria duplicated across stories.
-- One run per case can't separate a real improvement from noise. Comparisons between
-  versions use `--repeats 3`.
+**What happened**
+
+1. **v1 baseline.** The judge's most consistent complaint was prioritisation: requirements
+   the PRD lists explicitly had been marked P1.
+2. **v2** told the agent that every listed requirement is P0. It also capped stories at
+   5 points and banned scope invented inside acceptance criteria. Under the original judge
+   it looked like an improvement (3.56 → 3.69). The agent now marked *everything* P0, and
+   the judge criticised that too: "no signal for sequencing or cutting scope".
+3. **The real problem was the rubric.** The judge asked whether "P0 matches what the PRD
+   needs for launch". That reads as both "every launch requirement is P0" and "P0 is the
+   critical path", so the agent could not satisfy it either way. `PRIORITY_DEFINITION` now
+   defines P0–P3 once, and the agent prompt and the judge rubric both use it. A unit test
+   keeps them in sync.
+4. **Re-graded with that rubric**, v2 drops *below* the baseline (prioritisation 2.11).
+   It had been optimised against an ambiguous judge.
+5. **v3** keeps v2's other changes and adopts the shared definition. Prioritisation goes
+   from 3.56 to 4.00, and P0 shrinks to the minimum path.
+
+**Takeaways**
+
+- The overall gain from v1 to v3 (+0.08) is within run-to-run noise. The prioritisation
+  gain (+0.44) is the one that is clearly real.
+- **An LLM judge is a spec, and it needs the same review as the prompt it grades.**
+  Without the re-grade, v2 would have shipped as an "improvement".
+- The 5-point cap never fired: the agent followed it from the prompt alone, with no
+  rejected tool calls. The rule stays in code as a guardrail.
+- What the judge still flags in v3: some P0 stories have acceptance criteria that depend
+  on a P1 story.
+- The deterministic checks are saturated on these PRDs. A harder eval case is next on the
+  roadmap.
 
 ## Quickstart
 
@@ -165,7 +186,8 @@ tests/          unit tests (no network)
 - [ ] Export to GitHub Issues / Jira / Linear (dry-run by default)
 - [ ] Incremental mode: diff a new PRD version against an existing backlog
 - [ ] Expose the agent as an MCP server
-- [ ] More eval PRDs, including real-world-style messy ones
+- [ ] A harder eval PRD: long, messy, requirements scattered across sections (the current checks are saturated)
+- [ ] Catch P0 stories whose criteria depend on P1 stories, deterministically
 
 ## License
 
