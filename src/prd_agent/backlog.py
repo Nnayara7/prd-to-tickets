@@ -17,6 +17,17 @@ Priority = Literal["P0", "P1", "P2", "P3"]
 ALLOWED_POINTS = (1, 2, 3, 5)
 MIN_ACCEPTANCE_CRITERIA = 2
 
+# One definition of priority, shared by the agent's prompt and the judge's rubric.
+# If the two disagree on what P0 means, optimising one against the other is a tug-of-war.
+PRIORITY_DEFINITION = """\
+- P0: the minimum path. Without it the PRD's goal can't be reached, or launch would be \
+unsafe (data loss, security, legal).
+- P1: required by the PRD for launch, but can be built after the P0 path works.
+- P2: the PRD marks it as optional or nice to have.
+- P3: the PRD marks it as later or a follow-up.
+Every requirement the PRD lists is P0 or P1 unless the PRD itself says otherwise. A P0 \
+story must not depend on a story with lower priority."""
+
 
 class ToolError(Exception):
     """A rule violation reported back to the model as an ``is_error`` tool result."""

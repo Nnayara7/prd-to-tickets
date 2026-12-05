@@ -21,7 +21,7 @@ from pathlib import Path
 
 from prd_agent.agent import DEFAULT_MODEL, run_agent
 from prd_agent.prd import load_prd
-from prd_agent.render import to_markdown
+from prd_agent.render import to_json, to_markdown
 from prd_agent.scoring import deterministic_checks, judge
 
 HERE = Path(__file__).parent
@@ -54,6 +54,7 @@ def main() -> int:
             verdict = judged.verdict if judged else None
 
             (out_dir / f"{case['id']}-{i + 1}.md").write_text(to_markdown(result.backlog))
+            (out_dir / f"{case['id']}-{i + 1}.json").write_text(to_json(result.backlog))
             rows.append(
                 {
                     "case": case["id"],

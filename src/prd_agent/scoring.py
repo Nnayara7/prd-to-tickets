@@ -14,7 +14,7 @@ import anthropic
 from pydantic import BaseModel, Field
 
 from .agent import Usage
-from .backlog import Backlog
+from .backlog import PRIORITY_DEFINITION, Backlog
 from .prd import PRD
 from .render import to_markdown
 
@@ -84,7 +84,8 @@ class Verdict(BaseModel):
         return sum(scores) / len(scores)
 
 
-JUDGE_PROMPT = """\
+JUDGE_PROMPT = (
+    """\
 You are reviewing a backlog that was generated from a PRD, the way a demanding \
 engineering manager would before sprint planning. Score each criterion from 1 to 5 \
 and be specific: cite story ids.
@@ -92,7 +93,11 @@ and be specific: cite story ids.
 - testable_acceptance_criteria: could QA write a test from each criterion without asking anyone?
 - story_size_and_independence: are stories small, independently shippable, and not duplicated?
 - faithful_to_prd: does the backlog do what the PRD asks, no more and no less?
-- prioritisation: does P0 match what the PRD needs for launch?
+- prioritisation: do priorities follow this definition?
+
+"""
+    + PRIORITY_DEFINITION
+    + """
 
 A 5 means you would take this backlog into planning unchanged. Reserve it.
 
@@ -104,6 +109,7 @@ A 5 means you would take this backlog into planning unchanged. Reserve it.
 {backlog}
 </backlog>
 """
+)
 
 
 @dataclass
@@ -118,14 +124,16 @@ class JudgeResult:
 
 
 def judge(
-    prd: PRD, backlog: Backlog, *, client: anthropic.Anthropic | None = None, model: str = "claude-opus-5-5"
+    prd: PRD, backlog: Backlog | str, *, client: anthropic.Anthropic | None = None, model: str = "claude-opus-5-5"
 ) -> JudgeResult:
+    """Grade a backlog. ``backlog`` may be a Backlog or its stored Markdown rendering."""
+    backlog_md = backlog if isinstance(backlog, str) else to_markdown(backlog)
     client = client or anthropic.Anthropic()
     response = client.messages.parse(
         model=model,
         max_tokens=16000,
         output_config={"effort": "high"},
-        messages=[{"role": "user", "content": JUDGE_PROMPT.format(prd=prd.render(), backlog=to_markdown(backlog))}],
+        messages=[{"role": "user", "content": JUDGE_PROMPT.format(prd=prd.render(), backlog=backlog_md)}],
         output_format=Verdict,
     )
     if response.stop_reason == "refusal" or response.parsed_output is None:
