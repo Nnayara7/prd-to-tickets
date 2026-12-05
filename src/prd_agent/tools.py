@@ -56,7 +56,7 @@ TOOLS: list[dict[str, Any]] = [
             "priority": {
                 "type": "string",
                 "enum": ["P0", "P1", "P2", "P3"],
-                "description": "P0 = launch blocker ... P3 = nice to have.",
+                "description": "As defined in your instructions: P0 = minimum path, P1 = launch, P2 = optional, P3 = later.",
             },
             "story_points": {
                 "type": "integer",

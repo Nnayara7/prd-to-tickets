@@ -77,3 +77,12 @@ def test_judge_returns_verdict_and_cost(prd):
     result = judge(prd, BacklogBuilder(prd).backlog, client=fake)
     assert result.verdict.mean == 3.5
     assert result.cost_usd == pytest.approx(4.00 + 2.00)  # 1M input at $4 + 100k output at $20/M
+
+
+def test_agent_and_judge_share_the_priority_definition():
+    from prd_agent.backlog import PRIORITY_DEFINITION
+    from prd_agent.prompts import SYSTEM_PROMPT
+    from prd_agent.scoring import JUDGE_PROMPT
+
+    assert PRIORITY_DEFINITION in SYSTEM_PROMPT
+    assert PRIORITY_DEFINITION in JUDGE_PROMPT
