@@ -152,7 +152,7 @@ Cost per run includes the agent (~$0.33) and the judge (~$0.07).
 ## Quickstart
 
 ```bash
-git clone https://github.com/<you>/prd-to-tickets && cd prd-to-tickets
+git clone https://github.com/Nnayara7/prd-to-tickets && cd prd-to-tickets
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
